@@ -42,6 +42,18 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap add android
           npx cap sync android
+                    cat << 'EOF' > patch_gradle.sh
+          sed -i '/android {/a \
+          configurations.all {\
+              resolutionStrategy.eachDependency { DependencyResolveDetails details ->\
+                  if (details.requested.group == '\''org.jetbrains.kotlin'\'' && details.requested.name.startsWith('\''kotlin-stdlib'\'')) {\
+                      details.useVersion '\''1.8.22'\''\
+                  }\
+              }\
+          }' android/app/build.gradle
+          EOF
+          bash patch_gradle.sh
+          
 
       - name: Compilar APK Debug
         working-directory: android
