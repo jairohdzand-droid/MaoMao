@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAOMAO Sushi & Rolls | Gestión Financiera y Socios</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para visualizaciones financieras -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome para iconos limpios -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        maomao: {
+                            50: '#fff5f5',
+                            100: '#ffe3e3',
+                            500: '#e03131',
+                            600: '#c92a2a',
+                            700: '#a61e1e',
+                            900: '#2b1b17',
+                        },
+                        wasabi: {
+                            50: '#f4fce3',
+                            500: '#66a80f',
+                            600: '#5c940d',
+                        },
+                        nori: {
+                            800: '#1f2421',
+                            900: '#141715',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #faf9f6;
+            color: #1f2421;
+        }
+        .tab-active {
+            border-bottom: 3px solid #e03131;
+            color: #e03131;
+            font-weight: 600;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(20, 23, 21, 0.05), 0 2px 6px -1px rgba(20, 23, 21, 0.03);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-maomao-100 selection:text-maomao-900">
+
+    <!-- Notificación Toast (Reemplaza cualquier uso de alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal de Confirmación Personalizado (Reemplaza confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-100 transform transition-all">
+            <div class="flex items-center gap-3 text-maomao-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-maomao-50 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="confirm-title" class="font-display font-bold text-lg text-stone-900">Confirmar acción</h3>
+            </div>
+            <p id="confirm-message" class="text-stone-600 text-sm mb-6 leading-relaxed">¿Estás seguro de realizar esta acción?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-100 transition">Cancelar</button>
+                <button id="confirm-ok" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-maomao-600 text-white hover:bg-maomao-700 transition shadow-sm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header Superior -->
+    <header class="bg-nori-900 text-white sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 gap-4">
+                <!-- Branding -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-maomao-500 to-maomao-700 flex items-center justify-center text-2xl shadow-lg border border-maomao-500/30">
+                        🍣
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-display font-extrabold text-xl tracking-tight text-white">MAOMAO</h1>
+                            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-maomao-500/20 text-maomao-100 border border-maomao-500/30">Sushi & Rolls</span>
+                        </div>
+                        <p class="text-xs text-stone-400">Control Financiero, Cortes Diarios y Socios</p>
+                    </div>
+                </div>
+
+                <!-- Acciones Rápidas de Datos -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportToCSV()" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium flex items-center gap-2 transition border border-stone-700" title="Descargar reporte en Excel/CSV">
+                        <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                        <span>Exportar CSV</span>
+                    </button>
+                    <button onclick="promptRestoreInitial()" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium flex items-center gap-2 transition border border-stone-700" title="Restaurar datos conciliados Día 1 y 2">
+                        <i class="fa-solid fa-rotate-left text-amber-400"></i>
+                        <span class="hidden md:inline">Restaurar Días 1-2</span>
+                    </button>
+                    <button onclick="promptClearAll()" class="px-3 py-2 rounded-xl bg-maomao-600/20 hover:bg-maomao-600/30 text-maomao-100 text-xs font-medium flex items-center gap-2 transition border border-maomao-500/30" title="Iniciar corte desde cero">
+                        <i class="fa-solid fa-broom text-maomao-400"></i>
+                        <span>Nuevo Corte en Cero</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navegación por Pestañas -->
+            <nav class="flex space-x-1 sm:space-x-6 overflow-x-auto border-t border-stone-800 pt-1">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-active py-3 px-3 text-sm whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Resumen General</span>
+                </button>
+                <button onclick="switchTab('movimientos')" id="tab-movimientos" class="py-3 px-3 text-sm text-stone-400 hover:text-white whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span>Registro y Desglose</span>
+                </button>
+                <button onclick="switchTab('socios')" id="tab-socios" class="py-3 px-3 text-sm text-stone-400 hover:text-white whitespace-nowrap flex items-center gap-2 transition">
+                    <i class="fa-solid fa-handshake"></i>
+                    <span>Socios (Jairo y Guadalupe)</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- PESTAÑA 1: DASHBOARD / RESUMEN GENERAL                    -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+            
+            <!-- Banner de Estado Financiero / Conciliación -->
+            <div id="health-banner" class="rounded-2xl p-4 sm:p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white card-shadow border-stone-200">
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div id="health-icon" class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                    <div>
+                        <h2 id="health-title" class="font-display font-bold text-stone-900 text-base">Corte Conciliado: Arranque de Operación</h2>
+                        <p id="health-desc" class="text-xs sm:text-sm text-stone-600 mt-0.5">Las aportaciones de socios están separadas de las ventas y el colchón está resguardado como activo en caja.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="switchTab('movimientos')" class="w-full sm:w-auto px-4 py-2.5 bg-nori-900 hover:bg-stone-800 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Registrar Movimiento</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid de 6 KPIs Principales -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- KPI 1: Ventas Totales -->
+                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Ventas Totales</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="fa-solid fa-cash-register"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-ventas" class="font-display font-extrabold text-2xl sm:text-3xl text-stone-900">$0.00</div>
+                    <p id="kpi-ventas-sub" class="text-xs text-stone-500 mt-1.5">Ingresos operativos brutos</p>
+                </div>
+
+                <!-- KPI 2: Costo de Insumos -->
+                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Costo de Insumos</span>
+                        <div class="w-8 h-8 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
+                            <i class="fa-solid fa-basket-shopping"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-insumos" class="font-display font-extrabold text-2xl sm:text-3xl text-stone-900">$0.00</div>
+                    <p id="kpi-insumos-sub" class="text-xs text-stone-500 mt-1.5">Materia prima y empaques</p>
+                </div>
+
+                <!-- KPI 3: Margen Bruto -->
+                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Margen Bruto (Ventas - Insumos)</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <i class="fa-solid fa-percent"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpi-margen" class="font-display font-extrabold text-2xl sm:text-3xl text-stone-900">$0.00</span>
+                        <span id="kpi-margen-pct" class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">0%</span>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-1.5">Antes de gastos operativos fijos</p>
+                </div>
+
+                <!-- KPI 4: Gastos Operativos -->
+                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Gastos Operativos</span>
+                        <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-gastos" class="font-display font-extrabold text-2xl sm:text-3xl text-stone-900">$0.00</div>
+                    <p id="kpi-gastos-sub" class="text-xs text-stone-500 mt-1.5">Repartidor, gas, sueldos, inventario extra</p>
+                </div>
+
+                <!-- KPI 5: Utilidad / Pérdida Operativa Neta -->
+                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Resultado Operativo Neto</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-neto" class="font-display font-extrabold text-2xl sm:text-3xl text-stone-900">$0.00</div>
+                    <p id="kpi-neto-sub" class="text-xs text-stone-500 mt-1.5">Margen bruto menos gastos operativos</p>
+                </div>
+
+                <!-- KPI 6: Efectivo en Colchón / Caja -->
+                <div class="bg-white rounded-2xl p-5 card-shadow border border-stone-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Colchón / Fondo de Caja</span>
+                        <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+                            <i class="fa-solid fa-vault"></i>
+                        </div>
+                    </div>
+                    <div id="kpi-colchon" class="font-display font-extrabold text-2xl sm:text-3xl text-teal-700">$0.00</div>
+                    <p class="text-xs text-stone-500 mt-1.5">Activo reservado (no es gasto perdido)</p>
+                </div>
+            </div>
+
+            <!-- Sección Central: Gráfica Comparativa + Estado de Cuenta Rápido -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Gráfica por Día -->
+                <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-stone-100 flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-display font-bold text-stone-900 text-base">Desempeño Diario: Ventas vs. Insumos y Gastos</h3>
+                            <p class="text-xs text-stone-500">Comparativa financiera por jornada de operación</p>
+                        </div>
+                    </div>
+                    <div class="relative flex-1 min-h-[260px] w-full">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Resumen de Flujo y Socios (Cuadre Exacto) -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-stone-100 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-display font-bold text-stone-900 text-base mb-1">Cuadre de Caja y Capital</h3>
+                        <p class="text-xs text-stone-500 mb-4">Verificación matemática de entradas y salidas</p>
+
+                        <div class="space-y-2.5 text-sm">
+                            <div class="flex justify-between items-center py-1.5 border-b border-stone-100">
+                                <span class="text-stone-600">(+) Ventas Totales</span>
+                                <span id="audit-ventas" class="font-semibold text-emerald-600">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-stone-100">
+                                <span class="text-stone-600">(-) Compras de Insumos</span>
+                                <span id="audit-insumos" class="font-semibold text-stone-800">-$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-stone-100 bg-stone-50/70 px-2 rounded-lg">
+                                <span class="font-medium text-stone-700">(=) Saldo tras Insumos</span>
+                                <span id="audit-saldo-insumos" class="font-bold text-stone-900">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-stone-100">
+                                <span class="text-stone-600">(-) Gastos Operativos</span>
+                                <span id="audit-gastos" class="font-semibold text-rose-600">-$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1.5 border-b border-stone-100">
+                                <span class="text-stone-600">(-) Reserva Colchón en Caja</span>
+                                <span id="audit-colchon" class="font-semibold text-teal-600">-$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center py-2 px-2.5 rounded-xl bg-amber-50/80 border border-amber-200/60 mt-2">
+                                <span class="font-semibold text-amber-950 text-xs">Flujo Neto a Cubrir por Socios</span>
+                                <span id="audit-deficit" class="font-display font-extrabold text-amber-900">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-stone-100">
+                        <div class="flex items-center justify-between text-xs text-stone-500 mb-2">
+                            <span>Capital Total Aportado (Jairo + Guadalupe):</span>
+                            <span id="audit-capital-total" class="font-bold text-stone-900">$0.00</span>
+                        </div>
+                        <div id="audit-balance-badge" class="text-xs p-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-medium flex items-center gap-2">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Cuentas cuadradas al centavo.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla Resumen por Día -->
+            <div class="bg-white rounded-2xl card-shadow border border-stone-100 overflow-hidden">
+                <div class="p-5 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-display font-bold text-stone-900 text-base">Corte Desglosado por Día</h3>
+                        <p class="text-xs text-stone-500">Resumen operativo agrupado por jornada</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-stone-50 text-stone-500 text-[11px] uppercase tracking-wider border-b border-stone-200">
+                                <th class="py-3 px-4 font-semibold">Jornada / Día</th>
+                                <th class="py-3 px-4 font-semibold text-right">Ventas</th>
+                                <th class="py-3 px-4 font-semibold text-right">Insumos</th>
+                                <th class="py-3 px-4 font-semibold text-right">Margen Bruto</th>
+                                <th class="py-3 px-4 font-semibold text-right">Gastos Operativos</th>
+                                <th class="py-3 px-4 font-semibold text-right">Resultado Día</th>
+                            </tr>
+                        </thead>
+                        <tbody id="daily-summary-body" class="divide-y divide-stone-100 text-sm">
+                            <!-- Generado dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PESTAÑA 2: REGISTRO Y DESGLOSE DE MOVIMIENTOS             -->
+        <!-- ========================================================= -->
+        <section id="view-movimientos" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Formulario de Nuevo Movimiento (Columna Izquierda 4/12) -->
+                <div class="lg:col-span-5 xl:col-span-4">
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 card-shadow border border-stone-100 sticky top-28">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 id="form-title" class="font-display font-bold text-lg text-stone-900">Registrar Movimiento</h2>
+                            <button id="cancel-edit-btn" onclick="resetForm()" class="hidden text-xs text-maomao-600 hover:underline font-medium">Cancelar edición</button>
+                        </div>
+
+                        <form id="movement-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                            <input type="hidden" id="edit-id" value="">
+
+                            <!-- Tipo de Movimiento -->
+                            <div>
+                                <label class="block text-xs font-semibold text-stone-700 mb-1.5">Tipo de Movimiento</label>
+                                <select id="mov-type" onchange="handleTypeChange()" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-maomao-500 focus:bg-white transition">
+                                    <option value="venta">💰 Venta del Día (Ingreso)</option>
+                                    <option value="insumo">🍣 Compra de Insumo / Materia Prima</option>
+                                    <option value="gasto">🧾 Gasto Operativo / Fijo (Gas, Sueldo, Reparto)</option>
+                                    <option value="colchon">🏦 Movimiento de Colchón / Fondo de Caja</option>
+                                    <option value="aportacion">🤝 Aportación de Capital (Socio)</option>
+                                </select>
+                            </div>
+
+                            <!-- Día / Jornada -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-stone-700 mb-1.5">Día / Corte</label>
+                                    <input type="text" id="mov-day" required placeholder="Ej. Día 3" value="Día 3" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-stone-700 mb-1.5">Monto (MXN)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-3.5 top-2.5 text-stone-400 text-sm">$</span>
+                                        <input type="number" id="mov-amount" step="0.01" min="0.01" required placeholder="0.00" class="w-full rounded-xl border border-stone-300 pl-7 pr-3.5 py-2.5 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Selector de Socio (Visible solo en aportaciones o quién pagó) -->
+                            <div id="partner-field-container" class="hidden">
+                                <label class="block text-xs font-semibold text-stone-700 mb-1.5">Socio que aporta el capital</label>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="mov-partner" value="Jairo" checked class="peer sr-only">
+                                        <div class="rounded-xl border border-stone-200 p-2.5 text-center text-sm font-medium peer-checked:border-maomao-500 peer-checked:bg-maomao-50 peer-checked:text-maomao-700 transition">
+                                            👨🏽‍💼 Jairo
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="mov-partner" value="Guadalupe" class="peer sr-only">
+                                        <div class="rounded-xl border border-stone-200 p-2.5 text-center text-sm font-medium peer-checked:border-wasabi-500 peer-checked:bg-wasabi-50 peer-checked:text-wasabi-600 transition">
+                                            👩🏽‍💼 Guadalupe
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Subtipo de Colchón (Visible solo en colchón) -->
+                            <div id="colchon-action-container" class="hidden">
+                                <label class="block text-xs font-semibold text-stone-700 mb-1.5">Acción en Fondo de Caja</label>
+                                <select id="colchon-action" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                                    <option value="deposito">(+) Guardar / Aumentar Colchón</option>
+                                    <option value="retiro">(-) Retirar / Usar dinero del Colchón</option>
+                                </select>
+                            </div>
+
+                            <!-- Concepto / Artículo -->
+                            <div>
+                                <label id="concept-label" class="block text-xs font-semibold text-stone-700 mb-1.5">Concepto / Descripción</label>
+                                <input type="text" id="mov-concept" required placeholder="Ej. Ventas turno noche" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                            </div>
+
+                            <!-- Nota opcional -->
+                            <div>
+                                <label class="block text-xs font-semibold text-stone-700 mb-1.5">Nota o Categoría <span class="text-stone-400 font-normal">(Opcional)</span></label>
+                                <input type="text" id="mov-note" placeholder="Ej. Proveedor local, ticket #12..." class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                            </div>
+
+                            <button type="submit" id="submit-btn" class="w-full py-3 px-4 rounded-xl bg-maomao-600 hover:bg-maomao-700 text-white font-semibold text-sm shadow-md transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Guardar Registro</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lista y Filtros de Movimientos (Columna Derecha 8/12) -->
+                <div class="lg:col-span-7 xl:col-span-8 space-y-4">
+                    
+                    <!-- Barra de Filtros y Búsqueda -->
+                    <div class="bg-white rounded-2xl p-4 card-shadow border border-stone-100 flex flex-col sm:flex-row gap-3 items-center justify-between">
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <select id="filter-type" onchange="renderMovements()" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                                <option value="all">Todos los tipos</option>
+                                <option value="venta">Ventas</option>
+                                <option value="insumo">Insumos (Artículos)</option>
+                                <option value="gasto">Gastos Operativos</option>
+                                <option value="colchon">Colchón / Caja</option>
+                                <option value="aportacion">Aportaciones Socios</option>
+                            </select>
+
+                            <select id="filter-day" onchange="renderMovements()" class="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                                <option value="all">Todos los días</option>
+                            </select>
+                        </div>
+
+                        <div class="relative w-full sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-stone-400 text-xs"></i>
+                            <input type="text" id="filter-search" oninput="renderMovements()" placeholder="Buscar artículo o concepto..." class="w-full rounded-xl border border-stone-200 pl-8 pr-3 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-maomao-500">
+                        </div>
+                    </div>
+
+                    <!-- Resumen Rápido de la Selección Filtrada -->
+                    <div class="flex items-center justify-between px-2 text-xs text-stone-500">
+                        <span id="filtered-count">Mostrando 0 registros</span>
+                        <span>Suma de selección: <strong id="filtered-total" class="text-stone-900 font-bold">$0.00</strong></span>
+                    </div>
+
+                    <!-- Tabla de Movimientos -->
+                    <div class="bg-white rounded-2xl card-shadow border border-stone-100 overflow-hidden">
+                        <div class="overflow-x-auto max-h-[650px]">
+                            <table class="w-full text-left border-collapse">
+                                <thead class="sticky top-0 bg-stone-50 z-10 border-b border-stone-200">
+                                    <tr class="text-stone-500 text-[11px] uppercase tracking-wider">
+                                        <th class="py-3 px-4 font-semibold">Día</th>
+                                        <th class="py-3 px-4 font-semibold">Categoría</th>
+                                        <th class="py-3 px-4 font-semibold">Concepto / Artículo</th>
+                                        <th class="py-3 px-4 font-semibold text-right">Monto</th>
+                                        <th class="py-3 px-4 font-semibold text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="movements-table-body" class="divide-y divide-stone-100 text-sm">
+                                    <!-- Generado dinámicamente -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- PESTAÑA 3: LIQUIDACIÓN Y REPARTO ENTRE SOCIOS             -->
+        <!-- ========================================================= -->
+        <section id="view-socios" class="hidden space-y-6">
+            
+            <!-- Explicación Contable Clara -->
+            <div class="bg-nori-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="inline-flex items-center gap-2 text-xs font-semibold text-amber-400 uppercase tracking-wider">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span>Regla de Oro Contable</span>
+                    </div>
+                    <h2 class="font-display font-bold text-xl">Separación de Capital vs. Utilidad Operativa</h2>
+                    <p class="text-xs sm:text-sm text-stone-300 max-w-3xl">El dinero que Jairo y Guadalupe ponen de su bolsillo es <strong>capital invertido (deuda del negocio hacia ustedes)</strong>, nunca una venta. Primero el negocio debe devolverles su capital intacto y después se reparten las ganancias.</p>
+                </div>
+                <div class="bg-stone-800/80 border border-stone-700 rounded-xl p-3.5 shrink-0 text-right">
+                    <span class="block text-[11px] text-stone-400 uppercase">Inversión Total Socios</span>
+                    <span id="partners-total-invested" class="font-display font-extrabold text-2xl text-white">$0.00</span>
+                </div>
+            </div>
+
+            <!-- Tarjetas de Jairo y Guadalupe -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- Tarjeta Jairo -->
+                <div class="bg-white rounded-2xl p-6 card-shadow border border-stone-100 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1.5 bg-maomao-500"></div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-maomao-50 text-maomao-600 flex items-center justify-center text-xl font-bold">
+                                J
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-lg text-stone-900">Jairo</h3>
+                                <span class="text-xs text-stone-500">Socio Operativo / Inversionista</span>
+                            </div>
+                        </div>
+                        <span id="jairo-share-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-maomao-50 text-maomao-700">0% del capital</span>
+                    </div>
+
+                    <div class="space-y-3 bg-stone-50 rounded-xl p-4 border border-stone-100">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-stone-600">Capital aportado registrado:</span>
+                            <span id="jairo-invested" class="font-bold text-stone-900">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-stone-600">Reembolsos recibidos:</span>
+                            <span class="font-medium text-emerald-600">$0.00</span>
+                        </div>
+                        <div class="pt-2 border-t border-stone-200 flex justify-between items-center">
+                            <span class="text-xs font-semibold uppercase text-stone-500">El negocio le debe recuperar:</span>
+                            <span id="jairo-owed" class="font-display font-extrabold text-xl text-maomao-600">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex justify-end">
+                        <button onclick="quickPartnerDeposit('Jairo')" class="text-xs font-semibold text-maomao-600 hover:text-maomao-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus-circle"></i>
+                            <span>Registrar nueva aportación de Jairo</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjeta Guadalupe -->
+                <div class="bg-white rounded-2xl p-6 card-shadow border border-stone-100 relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1.5 bg-wasabi-500"></div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-wasabi-50 text-wasabi-600 flex items-center justify-center text-xl font-bold">
+                                G
+                            </div>
+                            <div>
+                                <h3 class="font-display font-bold text-lg text-stone-900">Guadalupe</h3>
+                                <span class="text-xs text-stone-500">Socia / Inversionista</span>
+                            </div>
+                        </div>
+                        <span id="lupe-share-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-wasabi-50 text-wasabi-600">0% del capital</span>
+                    </div>
+
+                    <div class="space-y-3 bg-stone-50 rounded-xl p-4 border border-stone-100">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-stone-600">Capital aportado registrado:</span>
+                            <span id="lupe-invested" class="font-bold text-stone-900">$0.00</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-stone-600">Reembolsos recibidos:</span>
+                            <span class="font-medium text-emerald-600">$0.00</span>
+                        </div>
+                        <div class="pt-2 border-t border-stone-200 flex justify-between items-center">
+                            <span class="text-xs font-semibold uppercase text-stone-500">El negocio le debe recuperar:</span>
+                            <span id="lupe-owed" class="font-display font-extrabold text-xl text-wasabi-600">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex justify-end">
+                        <button onclick="quickPartnerDeposit('Guadalupe')" class="text-xs font-semibold text-wasabi-600 hover:text-wasabi-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus-circle"></i>
+                            <span>Registrar nueva aportación de Guadalupe</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simulador de Liquidación y Reparto de Utilidades -->
+            <div class="bg-white rounded-2xl p-6 card-shadow border border-stone-100">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-stone-100">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-stone-900">Simulador de Reparto de Ganancias y Recuperación</h3>
+                        <p class="text-xs text-stone-500">Calcula cuánto recibe cada socio al cierre de semana o al alcanzar utilidades positivas</p>
+                    </div>
+                    <div class="flex items-center gap-3 bg-stone-50 px-4 py-2 rounded-xl border border-stone-200">
+                        <label for="split-jairo-input" class="text-xs font-semibold text-stone-700">% Utilidad Jairo:</label>
+                        <input type="number" id="split-jairo-input" value="50" min="0" max="100" oninput="updateSimulator()" class="w-16 rounded-lg border border-stone-300 px-2 py-1 text-sm font-bold text-center text-stone-900">
+                        <span class="text-xs text-stone-500">| Guadalupe: <strong id="split-lupe-label" class="text-stone-800">50%</strong></span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-5">
+                    <!-- Columna 1: Escenario Actual -->
+                    <div class="space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">1. Estado Actual del Negocio</h4>
+                        <div class="p-4 rounded-xl bg-stone-50 border border-stone-200/70 space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-stone-600">Resultado Operativo Actual:</span>
+                                <span id="sim-current-net" class="font-bold">$0.00</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-stone-600">Efectivo en Colchón:</span>
+                                <span id="sim-colchon" class="font-bold text-teal-700">$0.00</span>
+                            </div>
+                            <p id="sim-status-text" class="text-xs text-stone-500 pt-2 border-t border-stone-200">
+                                Aún no hay utilidad neta positiva para repartir ganancias; los ingresos actuales cubren arranque e inventario.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Columna 2: Simulador de Meta de Utilidad -->
+                    <div class="space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">2. Simular Corte con Ganancia</h4>
+                        <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-200/70 space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-stone-700 mb-1">Si al cierre de semana la Utilidad Neta es:</label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-2 text-stone-400 text-sm">$</span>
+                                    <input type="number" id="sim-target-profit" value="2500" step="100" min="0" oninput="updateSimulator()" class="w-full rounded-xl border border-amber-300 bg-white pl-7 pr-3 py-1.5 text-sm font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+                            </div>
+                            <div class="text-xs text-stone-600 space-y-1">
+                                <div class="flex justify-between">
+                                    <span>1° Pago de deuda a socios:</span>
+                                    <span id="sim-debt-paid" class="font-semibold text-stone-900">$0.00</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>2° Utilidad libre a repartir:</span>
+                                    <span id="sim-free-profit" class="font-semibold text-emerald-700">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Columna 3: Cheque Final por Socio -->
+                    <div class="space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400">3. Total a Entregar a Cada Socio</h4>
+                        <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-3">
+                            <div class="flex justify-between items-center pb-2 border-b border-emerald-200/60">
+                                <div>
+                                    <span class="block text-xs font-bold text-stone-800">Jairo recibe:</span>
+                                    <span id="sim-jairo-breakdown" class="text-[11px] text-stone-500">Capital + Utilidad</span>
+                                </div>
+                                <span id="sim-jairo-total" class="font-display font-extrabold text-lg text-emerald-800">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <span class="block text-xs font-bold text-stone-800">Guadalupe recibe:</span>
+                                    <span id="sim-lupe-breakdown" class="text-[11px] text-stone-500">Capital + Utilidad</span>
+                                </div>
+                                <span id="sim-lupe-total" class="font-display font-extrabold text-lg text-emerald-800">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-stone-200 py-4 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2">
+            <span>🍣 <strong>MAOMAO Sushi & Rolls</strong> — Sistema Contable Conciliado</span>
+            <span>Datos guardados automáticamente en tu navegador (LocalStorage)</span>
+        </div>
+    </footer>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        const STORAGE_KEY = 'maomao_sushi_finance_v1';
+
+        // Datos iniciales precargados y conciliados de los Días 1 y 2
+        const INITIAL_DATA = [
+            // VENTAS
+            { id: 'v-1', type: 'venta', day: 'Día 1', concept: 'Ventas Día 1', amount: 550.00, note: 'Corte de caja turno 1' },
+            { id: 'v-2', type: 'venta', day: 'Día 2', concept: 'Ventas Día 2', amount: 1400.00, note: 'Corte de caja turno 2' },
+
+            // COMPRAS INSUMOS DÍA 1 (20 artículos = $772.00 exactos)
+            { id: 'i1-1', type: 'insumo', day: 'Día 1', concept: 'Contenedor hamburguesas', amount: 55.00, note: 'Empaque' },
+            { id: 'i1-2', type: 'insumo', day: 'Día 1', concept: 'Vaso salsa', amount: 35.00, note: 'Empaque' },
+            { id: 'i1-3', type: 'insumo', day: 'Día 1', concept: 'Tapa', amount: 25.00, note: 'Empaque' },
+            { id: 'i1-4', type: 'insumo', day: 'Día 1', concept: 'Queso manchego', amount: 50.00, note: 'Lácteos' },
+            { id: 'i1-5', type: 'insumo', day: 'Día 1', concept: 'Philadelphia', amount: 45.00, note: 'Lácteos' },
+            { id: 'i1-6', type: 'insumo', day: 'Día 1', concept: 'Salsa de soya', amount: 45.00, note: 'Abarrotes' },
+            { id: 'i1-7', type: 'insumo', day: 'Día 1', concept: 'Tenedor', amount: 17.00, note: 'Desechables' },
+            { id: 'i1-8', type: 'insumo', day: 'Día 1', concept: 'Verdura', amount: 70.00, note: 'Frescos' },
+            { id: 'i1-9', type: 'insumo', day: 'Día 1', concept: 'Arroz', amount: 50.00, note: 'Granos' },
+            { id: 'i1-10', type: 'insumo', day: 'Día 1', concept: 'Panko', amount: 50.00, note: 'Abarrotes' },
+            { id: 'i1-11', type: 'insumo', day: 'Día 1', concept: 'Surimi', amount: 29.00, note: 'Proteína' },
+            { id: 'i1-12', type: 'insumo', day: 'Día 1', concept: 'Mayonesa', amount: 40.00, note: 'Abarrotes' },
+            { id: 'i1-13', type: 'insumo', day: 'Día 1', concept: 'Chipotle', amount: 19.00, note: 'Abarrotes' },
+            { id: 'i1-14', type: 'insumo', day: 'Día 1', concept: 'Bolsa', amount: 10.00, note: 'Empaque' },
+            { id: 'i1-15', type: 'insumo', day: 'Día 1', concept: 'Logos', amount: 14.00, note: 'Marca / Etiquetas' },
+            { id: 'i1-16', type: 'insumo', day: 'Día 1', concept: 'Palillos', amount: 6.00, note: 'Desechables' },
+            { id: 'i1-17', type: 'insumo', day: 'Día 1', concept: 'Camarón', amount: 92.00, note: 'Proteína' },
+            { id: 'i1-18', type: 'insumo', day: 'Día 1', concept: 'Alga nori', amount: 50.00, note: 'Insumo sushi' },
+            { id: 'i1-19', type: 'insumo', day: 'Día 1', concept: 'Papel', amount: 30.00, note: 'Empaque' },
+            { id: 'i1-20', type: 'insumo', day: 'Día 1', concept: 'Aceite', amount: 40.00, note: 'Abarrotes' },
+
+            // COMPRAS INSUMOS DÍA 2 (11 artículos = $1,107.00 exactos)
+            { id: 'i2-1', type: 'insumo', day: 'Día 2', concept: 'Pasajes', amount: 140.00, note: 'Logística compras' },
+            { id: 'i2-2', type: 'insumo', day: 'Día 2', concept: 'Charolas', amount: 28.00, note: 'Empaque' },
+            { id: 'i2-3', type: 'insumo', day: 'Día 2', concept: 'Arroz botan 3k', amount: 270.00, note: 'Granos' },
+            { id: 'i2-4', type: 'insumo', day: 'Día 2', concept: 'Panko', amount: 130.00, note: 'Abarrotes' },
+            { id: 'i2-5', type: 'insumo', day: 'Día 2', concept: 'Alga nori', amount: 70.00, note: 'Insumo sushi' },
+            { id: 'i2-6', type: 'insumo', day: 'Día 2', concept: 'Paquete palillos', amount: 150.00, note: 'Desechables' },
+            { id: 'i2-7', type: 'insumo', day: 'Día 2', concept: '3B', amount: 180.00, note: 'Surtido tienda 3B' },
+            { id: 'i2-8', type: 'insumo', day: 'Día 2', concept: 'Queso manchego', amount: 50.00, note: 'Lácteos' },
+            { id: 'i2-9', type: 'insumo', day: 'Día 2', concept: 'Etiquetas', amount: 14.00, note: 'Marca' },
+            { id: 'i2-10', type: 'insumo', day: 'Día 2', concept: 'Verdura', amount: 50.00, note: 'Frescos' },
+            { id: 'i2-11', type: 'insumo', day: 'Día 2', concept: 'Huevo', amount: 25.00, note: 'Frescos' },
+
+            // GASTOS OPERATIVOS / FIJOS ($1,000.00 exactos)
+            { id: 'g-1', type: 'gasto', day: 'Día 2', concept: 'Pago repartidor', amount: 100.00, note: 'Servicio entrega' },
+            { id: 'g-2', type: 'gasto', day: 'Día 2', concept: 'Pago gas', amount: 70.00, note: 'Combustible cocina' },
+            { id: 'g-3', type: 'gasto', day: 'Día 2', concept: 'Pago sueldos', amount: 300.00, note: 'Nómina operativa' },
+            { id: 'g-4', type: 'gasto', day: 'Día 2', concept: 'Pago arroz 5kg y alga', amount: 530.00, note: 'Inventario adelantado sig. fin' },
+
+            // COLCHÓN / FONDO DE CAJA ($400.00 separado de gastos perdidos)
+            { id: 'c-1', type: 'colchon', day: 'Día 2', concept: 'Colchón / Fondo de caja inicial', amount: 400.00, colchonAction: 'deposito', note: 'Efectivo reservado en caja' },
+
+            // APORTACIONES DE CAPITAL DE SOCIOS ($1,329.00 exactos)
+            { id: 'a-1', type: 'aportacion', day: 'Día 1', concept: 'Aportación inicial Guadalupe', amount: 240.00, partner: 'Guadalupe', note: 'Capital invertido' },
+            { id: 'a-2', type: 'aportacion', day: 'Día 2', concept: 'Aportación neta conciliada Jairo', amount: 1089.00, partner: 'Jairo', note: 'Cubre déficit operativo + colchón' }
+        ];
+
+        let movements = [];
+        let chartInstance = null;
+
+        // Formateador de Moneda MXN
+        const formatMXN = (val) => {
+            const num = Number(val) || 0;
+            const sign = num < 0 ? '-' : '';
+            return sign + '$' + Math.abs(num).toLocaleString('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        };
+
+        // Cargar datos desde LocalStorage o usar iniciales
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    movements = JSON.parse(saved);
+                } else {
+                    movements = JSON.parse(JSON.stringify(INITIAL_DATA));
+                    saveData();
+                }
+            } catch (e) {
+                console.error('Error cargando localStorage:', e);
+                movements = JSON.parse(JSON.stringify(INITIAL_DATA));
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(movements));
+            } catch (e) {
+                console.error('Error guardando localStorage:', e);
+            }
+        }
+
+        // Sistema de Notificaciones Toast
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-nori-900 text-white border-stone-700' : 'bg-maomao-600 text-white border-maomao-500';
+            const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-info text-white';
+            
+            toast.className = `${bgClass} border px-4 py-3 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Modal de Confirmación Personalizado (sin window.confirm)
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('confirm-cancel').onclick = close;
+            document.getElementById('confirm-ok').onclick = () => {
+                close();
+                onConfirm();
+            };
+        }
+
+        function promptRestoreInitial() {
+            showConfirmModal(
+                'Restaurar Datos Conciliados (Días 1 y 2)',
+                'Se reemplazarán los registros actuales con los datos exactos conciliados de MAOMAO (Ventas $1,950, Insumos $1,879, Gastos $1,000, Colchón $400, Guadalupe $240 y Jairo $1,089). ¿Continuar?',
+                () => {
+                    movements = JSON.parse(JSON.stringify(INITIAL_DATA));
+                    saveData();
+                    refreshAll();
+                    showToast('Datos conciliados de Días 1 y 2 restaurados.');
+                }
+            );
+        }
+
+        function promptClearAll() {
+            showConfirmModal(
+                'Iniciar Nuevo Corte en Cero',
+                'Se borrarán todos los registros actuales para iniciar una semana o periodo limpio desde $0.00. ¿Deseas continuar?',
+                () => {
+                    movements = [];
+                    saveData();
+                    refreshAll();
+                    showToast('Sistema reiniciado en ceros. ¡Listo para un nuevo corte!');
+                }
+            );
+        }
+
+        // Navegación entre Pestañas
+        function switchTab(tabName) {
+            const tabs = ['dashboard', 'movimientos', 'socios'];
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-stone-400');
+                } else {
+                    view.classList.add('hidden');
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-stone-400');
+                }
+            });
+            if (tabName === 'dashboard') {
+                updateChart();
+            }
+        }
+
+        // Cálculos Financieros Centralizados (Validación estricta de signos)
+        function calculateMetrics() {
+            let ventas = 0;
+            let insumos = 0;
+            let gastos = 0;
+            let colchon = 0;
+            let jairoInvested = 0;
+            let lupeInvested = 0;
+
+            const byDay = {};
+
+            movements.forEach(m => {
+                const amt = Math.abs(Number(m.amount) || 0);
+                const dayKey = (m.day || 'Sin día').trim();
+
+                if (!byDay[dayKey]) {
+                    byDay[dayKey] = { day: dayKey, ventas: 0, insumos: 0, gastos: 0 };
+                }
+
+                if (m.type === 'venta') {
+                    ventas += amt;
+                    byDay[dayKey].ventas += amt;
+                } else if (m.type === 'insumo') {
+                    insumos += amt;
+                    byDay[dayKey].insumos += amt;
+                } else if (m.type === 'gasto') {
+                    gastos += amt;
+                    byDay[dayKey].gastos += amt;
+                } else if (m.type === 'colchon') {
+                    if (m.colchonAction === 'retiro') {
+                        colchon -= amt;
+                    } else {
+                        colchon += amt;
+                    }
+                } else if (m.type === 'aportacion') {
+                    if (m.partner === 'Guadalupe') {
+                        lupeInvested += amt;
+                    } else {
+                        jairoInvested += amt;
+                    }
+                }
+            });
+
+            // Regla estricta: Margen bruto = Ventas - Insumos (con signo positivo si Ventas > Insumos)
+            const margenBruto = ventas - insumos;
+            const margenPct = ventas > 0 ? ((margenBruto / ventas) * 100) : 0;
+
+            // Resultado Operativo Neto = Margen Bruto - Gastos Operativos
+            const resultadoOperativo = margenBruto - gastos;
+
+            // Flujo de efectivo neto tras reservar el colchón
+            // Si resultadoOperativo es -929 y colchon es 400, flujoNetoTotal es -1329
+            const flujoNetoTotal = resultadoOperativo - colchon;
+
+            const totalCapitalSocios = jairoInvested + lupeInvested;
+            // Diferencia entre capital puesto y flujo requerido
+            const cuadreDiferencia = totalCapitalSocios + flujoNetoTotal;
+
+            return {
+                ventas,
+                insumos,
+                margenBruto,
+                margenPct,
+                gastos,
+                resultadoOperativo,
+                colchon,
+                flujoNetoTotal,
+                jairoInvested,
+                lupeInvested,
+                totalCapitalSocios,
+                cuadreDiferencia,
+                byDay
+            };
+        }
+
+        // Actualizar Interfaz Completa
+        function refreshAll() {
+            const metrics = calculateMetrics();
+
+            // 1. KPIs Dashboard
+            document.getElementById('kpi-ventas').textContent = formatMXN(metrics.ventas);
+            document.getElementById('kpi-insumos').textContent = formatMXN(metrics.insumos);
+            
+            const margenEl = document.getElementById('kpi-margen');
+            margenEl.textContent = formatMXN(metrics.margenBruto);
+            margenEl.className = `font-display font-extrabold text-2xl sm:text-3xl ${metrics.margenBruto >= 0 ? 'text-emerald-700' : 'text-maomao-600'}`;
+            
+            const margenPctEl = document.getElementById('kpi-margen-pct');
+            margenPctEl.textContent = `${metrics.margenPct.toFixed(1)}%`;
+
+            document.getElementById('kpi-gastos').textContent = formatMXN(metrics.gastos);
+
+            const netoEl = document.getElementById('kpi-neto');
+            netoEl.textContent = formatMXN(metrics.resultadoOperativo);
+            netoEl.className = `font-display font-extrabold text-2xl sm:text-3xl ${metrics.resultadoOperativo >= 0 ? 'text-emerald-700' : 'text-maomao-600'}`;
+
+            document.getElementById('kpi-colchon').textContent = formatMXN(metrics.colchon);
+
+            // 2. Cuadre de Caja y Capital (Auditoría)
+            document.getElementById('audit-ventas').textContent = formatMXN(metrics.ventas);
+            document.getElementById('audit-insumos').textContent = `-${formatMXN(metrics.insumos)}`;
+            
+            const saldoInsumosEl = document.getElementById('audit-saldo-insumos');
+            saldoInsumosEl.textContent = formatMXN(metrics.margenBruto);
+            saldoInsumosEl.className = `font-bold ${metrics.margenBruto >= 0 ? 'text-emerald-700' : 'text-maomao-600'}`;
+
+            document.getElementById('audit-gastos').textContent = `-${formatMXN(metrics.gastos)}`;
+            document.getElementById('audit-colchon').textContent = `-${formatMXN(metrics.colchon)}`;
+            
+            const deficitEl = document.getElementById('audit-deficit');
+            deficitEl.textContent = formatMXN(metrics.flujoNetoTotal);
+
+            document.getElementById('audit-capital-total').textContent = formatMXN(metrics.totalCapitalSocios);
+
+            const badgeEl = document.getElementById('audit-balance-badge');
+            if (Math.abs(metrics.cuadreDiferencia) < 0.01) {
+                badgeEl.className = 'text-xs p-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-medium flex items-center gap-2';
+                badgeEl.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>Cuentas cuadradas al centavo (${formatMXN(metrics.totalCapitalSocios)} cubren el flujo).</span>`;
+            } else if (metrics.cuadreDiferencia > 0) {
+                badgeEl.className = 'text-xs p-2.5 rounded-xl bg-blue-50 text-blue-800 font-medium flex items-center gap-2';
+                badgeEl.innerHTML = `<i class="fa-solid fa-wallet"></i><span>Efectivo libre disponible en caja: <strong>${formatMXN(metrics.cuadreDiferencia)}</strong></span>`;
+            } else {
+                badgeEl.className = 'text-xs p-2.5 rounded-xl bg-amber-50 text-amber-800 font-medium flex items-center gap-2';
+                badgeEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i><span>Falta registrar <strong>${formatMXN(Math.abs(metrics.cuadreDiferencia))}</strong> de aportación para cubrir salidas.</span>`;
+            }
+
+            // 3. Tabla Resumen por Día
+            renderDailySummary(metrics.byDay);
+
+            // 4. Gráfica
+            updateChart(metrics.byDay);
+
+            // 5. Filtros y Tabla de Movimientos
+            updateDayFilterOptions(metrics.byDay);
+            renderMovements();
+
+            // 6. Sección Socios y Simulador
+            updatePartnersView(metrics);
+        }
+
+        function renderDailySummary(byDay) {
+            const tbody = document.getElementById('daily-summary-body');
+            const days = Object.values(byDay).sort((a, b) => a.day.localeCompare(b.day, undefined, { numeric: true }));
+
+            if (days.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-stone-400 text-xs">No hay registros diarios aún.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = days.map(d => {
+                const margen = d.ventas - d.insumos;
+                const res = margen - d.gastos;
+                return `
+                    <tr class="hover:bg-stone-50/80 transition">
+                        <td class="py-3 px-4 font-semibold text-stone-900">${d.day}</td>
+                        <td class="py-3 px-4 text-right font-medium text-emerald-600">${formatMXN(d.ventas)}</td>
+                        <td class="py-3 px-4 text-right text-stone-700">${formatMXN(d.insumos)}</td>
+                        <td class="py-3 px-4 text-right font-semibold ${margen >= 0 ? 'text-stone-900' : 'text-maomao-600'}">${formatMXN(margen)}</td>
+                        <td class="py-3 px-4 text-right text-rose-600">${formatMXN(d.gastos)}</td>
+                        <td class="py-3 px-4 text-right font-bold ${res >= 0 ? 'text-emerald-700' : 'text-maomao-600'}">${formatMXN(res)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateChart(byDayObj) {
+            const metrics = byDayObj ? { byDay: byDayObj } : calculateMetrics();
+            const days = Object.values(metrics.byDay).sort((a, b) => a.day.localeCompare(b.day, undefined, { numeric: true }));
+
+            const labels = days.map(d => d.day);
+            const ventasData = days.map(d => d.ventas);
+            const insumosData = days.map(d => d.insumos);
+            const gastosData = days.map(d => d.gastos);
+
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.length ? labels : ['Sin datos'],
+                    datasets: [
+                        {
+                            label: 'Ventas ($)',
+                            data: ventasData.length ? ventasData : [0],
+                            backgroundColor: '#10b981',
+                            borderRadius: 6,
+                            barPercentage: 0.7
+                        },
+                        {
+                            label: 'Insumos ($)',
+                            data: insumosData.length ? insumosData : [0],
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 6,
+                            barPercentage: 0.7
+                        },
+                        {
+                            label: 'Gastos Operativos ($)',
+                            data: gastosData.length ? gastosData : [0],
+                            backgroundColor: '#e03131',
+                            borderRadius: 6,
+                            barPercentage: 0.7
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 16,
+                                font: { family: 'Inter', size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${formatMXN(context.raw)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                callback: value => '$' + value.toLocaleString('es-MX'),
+                                font: { family: 'Inter', size: 11 }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', size: 12, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Manejo del Formulario de Registro
+        function handleTypeChange() {
+            const type = document.getElementById('mov-type').value;
+            const partnerContainer = document.getElementById('partner-field-container');
+            const colchonContainer = document.getElementById('colchon-action-container');
+            const conceptLabel = document.getElementById('concept-label');
+            const conceptInput = document.getElementById('mov-concept');
+
+            partnerContainer.classList.add('hidden');
+            colchonContainer.classList.add('hidden');
+
+            if (type === 'aportacion') {
+                partnerContainer.classList.remove('hidden');
+                conceptLabel.textContent = 'Motivo de Aportación';
+                conceptInput.placeholder = 'Ej. Capital para compra de insumos';
+            } else if (type === 'colchon') {
+                colchonContainer.classList.remove('hidden');
+                conceptLabel.textContent = 'Concepto de Caja';
+                conceptInput.placeholder = 'Ej. Reserva cambio en caja';
+            } else if (type === 'insumo') {
+                conceptLabel.textContent = 'Artículo / Insumo';
+                conceptInput.placeholder = 'Ej. Salmón, Alga Nori, Queso...';
+            } else if (type === 'gasto') {
+                conceptLabel.textContent = 'Concepto de Gasto';
+                conceptInput.placeholder = 'Ej. Gas, Repartidor, Sueldo...';
+            } else {
+                conceptLabel.textContent = 'Concepto de Venta';
+                conceptInput.placeholder = 'Ej. Ventas Día 3';
+            }
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-id').value;
+            const type = document.getElementById('mov-type').value;
+            const day = document.getElementById('mov-day').value.trim();
+            const amount = parseFloat(document.getElementById('mov-amount').value);
+            const concept = document.getElementById('mov-concept').value.trim();
+            const note = document.getElementById('mov-note').value.trim();
+
+            if (!day || isNaN(amount) || amount <= 0 || !concept) {
+                showToast('Por favor completa todos los campos con un monto válido.', 'error');
+                return;
+            }
+
+            const record = {
+                id: editId || 'mov-' + Date.now(),
+                type,
+                day,
+                amount,
+                concept,
+                note
+            };
+
+            if (type === 'aportacion') {
+                const selectedPartner = document.querySelector('input[name="mov-partner"]:checked');
+                record.partner = selectedPartner ? selectedPartner.value : 'Jairo';
+            }
+
+            if (type === 'colchon') {
+                record.colchonAction = document.getElementById('colchon-action').value;
+            }
+
+            if (editId) {
+                const idx = movements.findIndex(m => m.id === editId);
+                if (idx !== -1) movements[idx] = record;
+                showToast('Movimiento actualizado correctamente.');
+            } else {
+                movements.unshift(record);
+                showToast('Movimiento registrado y guardado.');
+            }
+
+            saveData();
+            resetForm();
+            refreshAll();
+        }
+
+        function editMovement(id) {
+            const m = movements.find(item => item.id === id);
+            if (!m) return;
+
+            document.getElementById('edit-id').value = m.id;
+            document.getElementById('mov-type').value = m.type;
+            handleTypeChange();
+
+            document.getElementById('mov-day').value = m.day;
+            document.getElementById('mov-amount').value = m.amount;
+            document.getElementById('mov-concept').value = m.concept;
+            document.getElementById('mov-note').value = m.note || '';
+
+            if (m.type === 'aportacion' && m.partner) {
+                const radio = document.querySelector(`input[name="mov-partner"][value="${m.partner}"]`);
+                if (radio) radio.checked = true;
+            }
+            if (m.type === 'colchon' && m.colchonAction) {
+                document.getElementById('colchon-action').value = m.colchonAction;
+            }
+
+            document.getElementById('form-title').textContent = 'Editar Movimiento';
+            document.getElementById('submit-btn').innerHTML = `<i class="fa-solid fa-check"></i><span>Actualizar Registro</span>`;
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+            switchTab('movimientos');
+            document.getElementById('movement-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function deleteMovement(id) {
+            const m = movements.find(item => item.id === id);
+            if (!m) return;
+
+            showConfirmModal(
+                'Eliminar Registro',
+                `¿Deseas eliminar "${m.concept}" por ${formatMXN(m.amount)}?`,
+                () => {
+                    movements = movements.filter(item => item.id !== id);
+                    saveData();
+                    refreshAll();
+                    showToast('Registro eliminado.');
+                }
+            );
+        }
+
+        function resetForm() {
+            document.getElementById('edit-id').value = '';
+            document.getElementById('mov-amount').value = '';
+            document.getElementById('mov-concept').value = '';
+            document.getElementById('mov-note').value = '';
+            document.getElementById('form-title').textContent = 'Registrar Movimiento';
+            document.getElementById('submit-btn').innerHTML = `<i class="fa-solid fa-floppy-disk"></i><span>Guardar Registro</span>`;
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        function updateDayFilterOptions(byDay) {
+            const select = document.getElementById('filter-day');
+            const currentVal = select.value;
+            const days = Object.keys(byDay).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+            select.innerHTML = `<option value="all">Todos los días</option>` +
+                days.map(d => `<option value="${d}">${d}</option>`).join('');
+
+            if (days.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function renderMovements() {
+            const typeFilter = document.getElementById('filter-type').value;
+            const dayFilter = document.getElementById('filter-day').value;
+            const search = document.getElementById('filter-search').value.toLowerCase().trim();
+
+            const filtered = movements.filter(m => {
+                if (typeFilter !== 'all' && m.type !== typeFilter) return false;
+                if (dayFilter !== 'all' && m.day !== dayFilter) return false;
+                if (search) {
+                    const text = `${m.concept} ${m.note || ''} ${m.partner || ''} ${m.day}`.toLowerCase();
+                    if (!text.includes(search)) return false;
+                }
+                return true;
+            });
+
+            const totalFiltered = filtered.reduce((acc, m) => acc + (Number(m.amount) || 0), 0);
+            document.getElementById('filtered-count').textContent = `Mostrando ${filtered.length} registro${filtered.length === 1 ? '' : 's'}`;
+            document.getElementById('filtered-total').textContent = formatMXN(totalFiltered);
+
+            const tbody = document.getElementById('movements-table-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-stone-400 text-xs">No se encontraron movimientos con esos filtros.</td></tr>`;
+                return;
+            }
+
+            const badges = {
+                venta: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">Venta</span>`,
+                insumo: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">Insumo</span>`,
+                gasto: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700">Gasto Op.</span>`,
+                colchon: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-700">Colchón</span>`,
+                aportacion: `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">Capital</span>`
+            };
+
+            tbody.innerHTML = filtered.map(m => {
+                const isPositive = m.type === 'venta' || m.type === 'aportacion' || (m.type === 'colchon' && m.colchonAction !== 'retiro');
+                const partnerTag = m.partner ? `<span class="ml-1.5 text-[11px] font-bold text-indigo-600">(${m.partner})</span>` : '';
+                const noteHtml = m.note ? `<div class="text-[11px] text-stone-400">${m.note}</div>` : '';
+
+                return `
+                    <tr class="hover:bg-stone-50/90 transition group">
+                        <td class="py-3 px-4 text-xs font-semibold text-stone-600 whitespace-nowrap">${m.day}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${badges[m.type] || m.type}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-medium text-stone-900 text-sm">${m.concept}${partnerTag}</div>
+                            ${noteHtml}
+                        </td>
+                        <td class="py-3 px-4 text-right font-bold whitespace-nowrap ${m.type === 'venta' ? 'text-emerald-600' : 'text-stone-800'}">
+                            ${formatMXN(m.amount)}
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="editMovement('${m.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-blue-600 hover:bg-blue-50 transition" title="Editar">
+                                    <i class="fa-solid fa-pen text-xs"></i>
+                                </button>
+                                <button onclick="deleteMovement('${m.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-maomao-600 hover:bg-maomao-50 transition" title="Eliminar">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Vista y Simulador de Socios
+        function updatePartnersView(metrics) {
+            const totalCap = metrics.totalCapitalSocios;
+            const jairoPct = totalCap > 0 ? ((metrics.jairoInvested / totalCap) * 100).toFixed(1) : 0;
+            const lupePct = totalCap > 0 ? ((metrics.lupeInvested / totalCap) * 100).toFixed(1) : 0;
+
+            document.getElementById('partners-total-invested').textContent = formatMXN(totalCap);
+            document.getElementById('jairo-invested').textContent = formatMXN(metrics.jairoInvested);
+            document.getElementById('jairo-owed').textContent = formatMXN(metrics.jairoInvested);
+            document.getElementById('jairo-share-badge').textContent = `${jairoPct}% del capital`;
+
+            document.getElementById('lupe-invested').textContent = formatMXN(metrics.lupeInvested);
+            document.getElementById('lupe-owed').textContent = formatMXN(metrics.lupeInvested);
+            document.getElementById('lupe-share-badge').textContent = `${lupePct}% del capital`;
+
+            document.getElementById('sim-current-net').textContent = formatMXN(metrics.resultadoOperativo);
+            document.getElementById('sim-current-net').className = `font-bold ${metrics.resultadoOperativo >= 0 ? 'text-emerald-700' : 'text-maomao-600'}`;
+            document.getElementById('sim-colchon').textContent = formatMXN(metrics.colchon);
+
+            const statusText = document.getElementById('sim-status-text');
+            if (metrics.resultadoOperativo <= 0) {
+                statusText.textContent = 'Aún no hay utilidad neta positiva para repartir ganancias; los ingresos actuales cubren arranque e inventario.';
+            } else {
+                statusText.textContent = `¡Hay ${formatMXN(metrics.resultadoOperativo)} de utilidad operativa! Destínala primero a devolver el capital invertido por los socios.`;
+            }
+
+            updateSimulator(metrics);
+        }
+
+        function updateSimulator(precalcMetrics) {
+            const metrics = precalcMetrics || calculateMetrics();
+            let splitJairo = parseFloat(document.getElementById('split-jairo-input').value);
+            if (isNaN(splitJairo) || splitJairo < 0) splitJairo = 0;
+            if (splitJairo > 100) splitJairo = 100;
+            const splitLupe = 100 - splitJairo;
+
+            document.getElementById('split-lupe-label').textContent = `${splitLupe.toFixed(0)}%`;
+
+            const targetProfit = Math.max(0, parseFloat(document.getElementById('sim-target-profit').value) || 0);
+            const totalDebt = metrics.totalCapitalSocios;
+
+            // Primero se paga la deuda de capital a los socios
+            const debtPaid = Math.min(targetProfit, totalDebt);
+            const freeProfit = Math.max(0, targetProfit - totalDebt);
+
+            // Proporción de recuperación de deuda según lo que aportó cada uno
+            const jairoDebtShare = totalDebt > 0 ? (metrics.jairoInvested / totalDebt) * debtPaid : 0;
+            const lupeDebtShare = totalDebt > 0 ? (metrics.lupeInvested / totalDebt) * debtPaid : 0;
+
+            // Reparto de utilidad libre según porcentaje acordado
+            const jairoProfitShare = freeProfit * (splitJairo / 100);
+            const lupeProfitShare = freeProfit * (splitLupe / 100);
+
+            document.getElementById('sim-debt-paid').textContent = formatMXN(debtPaid);
+            document.getElementById('sim-free-profit').textContent = formatMXN(freeProfit);
+
+            document.getElementById('sim-jairo-total').textContent = formatMXN(jairoDebtShare + jairoProfitShare);
+            document.getElementById('sim-jairo-breakdown').textContent = `${formatMXN(jairoDebtShare)} cap. + ${formatMXN(jairoProfitShare)} util.`;
+
+            document.getElementById('sim-lupe-total').textContent = formatMXN(lupeDebtShare + lupeProfitShare);
+            document.getElementById('sim-lupe-breakdown').textContent = `${formatMXN(lupeDebtShare)} cap. + ${formatMXN(lupeProfitShare)} util.`;
+        }
+
+        function quickPartnerDeposit(partnerName) {
+            switchTab('movimientos');
+            document.getElementById('mov-type').value = 'aportacion';
+            handleTypeChange();
+            const radio = document.querySelector(`input[name="mov-partner"][value="${partnerName}"]`);
+            if (radio) radio.checked = true;
+            document.getElementById('mov-amount').focus();
+        }
+
+        // Exportación a CSV compatible con Excel
+        function exportToCSV() {
+            const headers = ['ID', 'Dia', 'Tipo', 'Concepto', 'Socio', 'Accion_Colchon', 'Monto_MXN', 'Notas'];
+            const rows = movements.map(m => [
+                m.id,
+                `"${(m.day || '').replace(/"/g, '""')}"`,
+                m.type,
+                `"${(m.concept || '').replace(/"/g, '""')}"`,
+                m.partner || '',
+                m.colchonAction || '',
+                Number(m.amount).toFixed(2),
+                `"${(m.note || '').replace(/"/g, '""')}"`
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `MAOMAO_Corte_Contable_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Archivo CSV descargado para Excel.');
+        }
+
+        // Inicialización al cargar la página
+        window.onload = function() {
+            loadData();
+            handleTypeChange();
+            refreshAll();
+        };
+    </script>
+</body>
+</html>
