@@ -1397,18 +1397,47 @@
         }
 
         // Exportación a CSV compatible con Excel
-        function exportToCSV() {
-            const headers = ['ID', 'Dia', 'Tipo', 'Concepto', 'Socio', 'Accion_Colchon', 'Monto_MXN', 'Notas'];
-            const rows = movements.map(m => [
-                m.id,
-                `"${(m.day || '').replace(/"/g, '""')}"`,
-                m.type,
-                `"${(m.concept || '').replace(/"/g, '""')}"`,
-                m.partner || '',
-                m.colchonAction || '',
-                Number(m.amount).toFixed(2),
-                `"${(m.note || '').replace(/"/g, '""')}"`
-            ]);
+        async function exportToCSV() {
+    const headers = ['ID', 'Dia', 'Tipo', 'Concepto', 'Socio', 'Accion_Colchon', 'Monto_MXN', 'Notas'];
+    const rows = movements.map(m => [
+        m.id,
+        `"${(m.day || '').replace(/"/g, '""')}"`,
+        m.type,
+        `"${(m.concept || '').replace(/"/g, '""')}"`,
+        m.partner || '',
+        m.colchonAction || '',
+        Number(m.amount).toFixed(2),
+        `"${(m.note || '').replace(/"/g, '""')}"`
+    ]);
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const fileName = `MAOMAO_Corte_Contable_${new Date().toISOString().slice(0,10)}.csv`;
+
+    try {
+        const file = new File([csvContent], fileName, { type: 'text/csv' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+                files: [file],
+                title: 'Corte Contable MAOMAO',
+                text: 'Reporte financiero en CSV para Excel'
+            });
+            showToast('Reporte listo para guardar o enviar.');
+            return;
+        }
+    } catch (err) {
+        console.log('Fallback a descarga estándar:', err);
+    }
+
+    const encodedUri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('Archivo CSV descargado.');
+        }
+        
 
             const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
